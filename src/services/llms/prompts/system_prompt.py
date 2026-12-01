@@ -331,17 +331,26 @@ class GPT(SystemPromptBase):
         composed_prefix = self.prefix + (prompt_service if prompt_service else "")
 
         messages: list[dict[str, str]] = [
-            {"role": "system", "content": composed_prefix}
+            {
+                "role": "system",
+                "content": composed_prefix
+            }
         ]
 
         # Only user and assistant turns are forwarded: the composed prefix above
         # already carries the system persona.
         for turn in history_messages or []:
             if turn.get("role") in ("user", "assistant"):
-                messages.append({"role": turn["role"], "content": turn["content"]})
+                messages.append({
+                    "role": turn["role"],
+                    "content": turn["content"]
+                })
 
         # Current user turn with RAG context embedded by user_prompter.
-        messages.append({"role": "user", "content": user_prompt})
+        messages.append({
+            "role": "user",
+            "content": user_prompt
+        })
 
         return messages
 

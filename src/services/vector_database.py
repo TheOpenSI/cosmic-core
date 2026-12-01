@@ -267,8 +267,8 @@ class VectorDatabase(ServiceBase):
         Search fuses dense and BM25 results with Reciprocal Rank Fusion inside
         Qdrant, and new documents get their BM25 vector when they are added.
         Qdrant cannot add a sparse vector to an existing collection with an
-        unnamed dense vector, so an older collection stays dense-only until it is
-        copied with `scripts/migrations/migrate_to_hybrid_collection.py`.
+        unnamed dense vector, so a collection created before hybrid search stays
+        dense-only until it is recreated (or `QDRANT_COLLECTION` points at a new one).
 
         Args:
             client (QdrantClient): Qdrant client.
@@ -294,7 +294,7 @@ class VectorDatabase(ServiceBase):
                     status="warning",
                     information=(
                         f"[vector_database] Collection '{collection_name}' has no BM25 vector; "
-                        f"using dense search. Run scripts/migrations/migrate_to_hybrid_collection.py to enable hybrid search."
+                        f"using dense search. Recreate the collection (or set QDRANT_COLLECTION to a new one) to enable hybrid search."
                     )
                 )
             )
@@ -340,7 +340,7 @@ class VectorDatabase(ServiceBase):
         """
         qdrant_url: str = os.getenv("QDRANT_URL", "http://qdrant:6333")
         collection_name: str = os.getenv("QDRANT_COLLECTION", "cosmic_collection")
-        use_hybrid_search: bool = os.getenv("RAG_HYBRID_ENABLED", "false").strip().lower() == "true"
+        use_hybrid_search: bool = os.getenv("RAG_HYBRID_ENABLED", "true").strip().lower() == "true"
 
         print(
             set_color(

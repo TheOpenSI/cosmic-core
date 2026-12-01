@@ -12,7 +12,7 @@ from re import search
 from ..services.llms import llm as llm_instances
 from ..query_analyser import user_prompt as query_user_prompt_instances
 from ..maps import (
-    GENERAL_SERVICE_ID,
+    GENERAL_SERVICE_NAME,
     LLM_INSTANCE_DICT
 )
 from ...utils.log_tool import set_color
@@ -21,25 +21,17 @@ from ...utils.module import get_instance
 
 # Phrases that mark an explicit request to store something in memory.
 SAVE_MARKERS: tuple[str, ...] = (
-    "remember",
-    "save",
-    "store",
-    "memoris",
-    "memoriz",
-    "add to memory"
+    "remember",     "save",     "store",
+    "memoris",      "memoriz",  "add to memory"
 )
 
 # Openings that mark a query as a question rather than a save command.
-QUESTION_STARTS: tuple[str, ...] = tuple(
-    "what which how why who when where whose summar list tell show explain describe give".split()
-) + (
-    "can ",
-    "could ",
-    "do ",
-    "does ",
-    "did ",
-    "is ",
-    "are "
+QUESTION_STARTS: tuple[str, ...] = (
+    "what",     "which",    "how",      "why",      "who",
+    "when",     "where",    "whose",    "summar",   "list",
+    "tell",     "show",     "explain",  "describe", "give",
+    "can ",     "could ",   "do ",      "does ",    "did ",
+    "is ",      "are "
 )
 
 
@@ -158,7 +150,7 @@ class QueryAnalyser:
 
         # Pin routing-hint examples in the prompt to the ids the registry
         # actually assigned, so a disabled service is never hinted at.
-        service_ids_by_name: dict[str, str] = {
+        self.service_ids_by_name: dict[str, str] = {
             service_info["name"]: service_id
             for (service_id, service_info) in services.items()
             if "name" in service_info
@@ -209,7 +201,7 @@ class QueryAnalyser:
             instance_name="QueryAnalyserService"
         )(
             services=self.services,
-            service_ids_by_name=service_ids_by_name
+            service_ids_by_name=self.service_ids_by_name
         )
 
         # Create an initial information dictionary.
@@ -243,6 +235,10 @@ class QueryAnalyser:
         # Get the service option.
         service_option: str = self.mapping(response=service_analysis)
 
+        # Pre-dispatch guard: the SLM often picks service 2 (memory update) for
+        # plain questions about a file. This only corrects the routing decision;
+        # the `elif service_option == "2"` branch below is the dispatch that
+        # runs the memory update for whatever route survives this guard.
         if service_option == "2":
             service_option = self._guard_memory_route(
                 query=query,
@@ -324,7 +320,8 @@ class QueryAnalyser:
             has_files (bool): a file is attached to this message.
 
         Returns:
-            service_option (str): "2", or the general service (`GENERAL_SERVICE_ID`, else "-1").
+            service_option (str): "2", or the general service id looked up by
+                `GENERAL_SERVICE_NAME` (else "-1" when that service is disabled).
         """
         service_option: str = "2"
         lowered_query: str = query.lower().strip()
@@ -333,7 +330,7 @@ class QueryAnalyser:
         is_question: bool = lowered_query.endswith("?") or lowered_query.startswith(QUESTION_STARTS)
 
         if not is_save_command and (is_question or has_files):
-            service_option = GENERAL_SERVICE_ID if GENERAL_SERVICE_ID in self.services else "-1"
+            service_option = self.service_ids_by_name.get(GENERAL_SERVICE_NAME, "-1")
 
             print(
                 set_color(

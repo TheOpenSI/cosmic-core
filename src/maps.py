@@ -18,6 +18,6 @@ LLM_INSTANCE_DICT: dict[str, str] = {
 }
 
 
-# Registry id of the general question service, which has no persona of its own.
-# NOTE: assigned by the database; keep in sync with the services table.
-GENERAL_SERVICE_ID: str = "4"
+# Registry name of the general question service, which has no persona of its own.
+# Its id is looked up from the live services registry by this name.
+GENERAL_SERVICE_NAME: str = "general_question_answering"

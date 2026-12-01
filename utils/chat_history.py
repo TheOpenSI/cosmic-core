@@ -8,6 +8,11 @@ from ..types.json_schemas import ChatHistorySchemaUpdate
 ### Internal modules ###
 
 
+# Opening and closing lines of the block written by `build_context_from_chat_history()`.
+CHAT_HISTORY_START_MARKER:  str = "Conversation History"
+CHAT_HISTORY_END_MARKER:    str = "End of Chat History"
+
+
 def _completed_pairs(
     details: list[ChatHistorySchemaUpdate]
 ) -> list[tuple[str, str]]:
@@ -62,8 +67,14 @@ def build_messages_from_chat_history(
     messages: list[dict[str, str]] = []
 
     for (user_msg, assistant_msg) in _completed_pairs(details=details)[-num_pairs:]:
-        messages.append({"role": "user", "content": user_msg})
-        messages.append({"role": "assistant", "content": assistant_msg})
+        messages.append({
+            "role": "user",
+            "content": user_msg
+        })
+        messages.append({
+            "role": "assistant",
+            "content": assistant_msg
+        })
 
     return messages
 
@@ -113,9 +124,11 @@ def build_context_from_chat_history(
             )
         )
 
-    context: str = "{0:s} Conversation History {0:s}\n{1:s}\n{0:s} End of Chat History {0:s}\n".format(
+    context: str = "{0:s} {1:s} {0:s}\n{2:s}\n{0:s} {3:s} {0:s}\n".format(
         ("=" * 15),
-        "\n\n".join(context_parts)
+        CHAT_HISTORY_START_MARKER,
+        "\n\n".join(context_parts),
+        CHAT_HISTORY_END_MARKER
     )
 
     return context

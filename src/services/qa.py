@@ -31,37 +31,28 @@ from .attachment_context import (
 from ...modules.code_generation.code_generation import CodeGenerator
 from .system_information_service import SystemInformationService
 from .fallback_service import FallbackService
-from ..maps import GENERAL_SERVICE_ID
+from ..maps import GENERAL_SERVICE_NAME
+from ...utils.chat_history import (
+    CHAT_HISTORY_END_MARKER,
+    CHAT_HISTORY_START_MARKER
+)
 from ...utils.log_tool import set_color
 
 
 # System prompt (prompts/document_qa.txt) for questions answered from a file.
 DOCUMENT_QA_PERSONA: str = "document_qa"
 
-# Services without a persona of their own: the general service and the
-# forced route used when a file is attached to an unsure query.
-GENERIC_SERVICE_IDS: tuple[str, ...] = (GENERAL_SERVICE_ID, "rag_fallback")
-
-# Closing line of the block written by `build_context_from_chat_history()`.
-CHAT_HISTORY_END_MARKER: str = "End of Chat History"
-
-# Closing line of the block written by `build_context_from_chat_history()`.
-CHAT_HISTORY_END_MARKER: str = "End of Chat History"
+# Forced route used when a file is attached to an unsure query; like the
+# general service, it has no persona of its own.
+RAG_FALLBACK_ROUTE: str = "rag_fallback"
 
 # Instruction for turning a follow-up question into a standalone search query.
-QUERY_REWRITE_PROMPT: str = (
-    "Rewrite the user's latest question as a standalone search query, using the "
-    "conversation only to resolve references such as 'it', 'that' or 'the previous "
-    "one'. Keep names, codes and terms exactly as written. If the question is "
-    "already standalone, return it unchanged. Return only the query, without "
-    "an answer or an explanation."
-)
-
-# Prior messages (user and assistant) given to the query rewrite.
-QUERY_REWRITE_HISTORY_MESSAGES: int = 6
-
-# Longest rewrite accepted; anything longer is likely an answer, not a query.
-QUERY_REWRITE_MAX_CHARS: int = 500
+QUERY_REWRITE_PROMPT: str = """\
+Rewrite the user's latest question as a standalone search query, using the \
+conversation only to resolve references such as 'it', 'that' or 'the previous \
+one'. Keep names, codes and terms exactly as written. If the question is \
+already standalone, return it unchanged. Return only the query, without an \
+answer or an explanation."""
 
 
 class QABase(ServiceBase):
@@ -103,6 +94,12 @@ class QABase(ServiceBase):
         self.code_generator             = code_generator
         self.system_information_service = system_information_service
         self.fallback_service           = fallback_service
+
+        # Query rewrite limits, kept small for SLMs; raise them for larger models.
+        # Prior messages (user and assistant) given to the rewrite, and the
+        # longest rewrite accepted (anything longer is likely an answer).
+        self.query_rewrite_history_messages = int(getenv("RAG_QUERY_REWRITE_HISTORY_MESSAGES", "6"))
+        self.query_rewrite_max_chars        = int(getenv("RAG_QUERY_REWRITE_MAX_CHARS", "500"))
 
 
     def _add_service_0(self, services: dict[str, dict[str, str]]) -> None:
@@ -214,8 +211,8 @@ class QABase(ServiceBase):
         Returns:
             str: The updated service option, if necessary.
         """
-        if has_attachment and service_option in ("0", "-1"):
-            return "rag_fallback"
+        if has_attachment and service_option in UNPLACED_SERVICE_IDS:
+            return RAG_FALLBACK_ROUTE
         return service_option
 
 
@@ -470,7 +467,7 @@ class QABase(ServiceBase):
     def _split_chat_history_context(self, context: str) -> tuple[str, str]:
         """
         Split context into its chat-history and non-history parts, based on
-        whether it carries the "Conversation History" marker written by
+        whether it carries the `CHAT_HISTORY_START_MARKER` written by
         `build_context_from_chat_history()`.
 
         Args:
@@ -481,7 +478,7 @@ class QABase(ServiceBase):
 
             rag_context (str): context if it doesn't hold chat history, else "".
         """
-        is_chat_history = "Conversation History" in context
+        is_chat_history = CHAT_HISTORY_START_MARKER in context
         return (context, "") if is_chat_history else ("", context)
 
 
@@ -508,7 +505,12 @@ class QABase(ServiceBase):
         Returns:
             persona (str): service name used to load the system prompt.
         """
-        if answered_from_file and service_option in GENERIC_SERVICE_IDS:
+        is_generic_service: bool = (
+            service_option == RAG_FALLBACK_ROUTE
+            or routed_service_name == GENERAL_SERVICE_NAME
+        )
+
+        if answered_from_file and is_generic_service:
             return DOCUMENT_QA_PERSONA
 
         return routed_service_name
@@ -717,7 +719,7 @@ class QABase(ServiceBase):
         input_token:        int = 0
         output_token:       int = 0
 
-        is_enabled: bool = getenv("RAG_QUERY_REWRITE", "true").strip().lower() == "true"
+        is_enabled: bool = getenv("RAG_QUERY_REWRITE") == "true"
 
         if not history_messages or not is_enabled:
             return (
@@ -727,9 +729,15 @@ class QABase(ServiceBase):
             )
 
         messages: list[dict[str, str]] = [
-            {"role": "system", "content": QUERY_REWRITE_PROMPT},
-            *history_messages[-QUERY_REWRITE_HISTORY_MESSAGES:],
-            {"role": "user", "content": f"Latest question: {query}"}
+            {
+                "role": "system",
+                "content": QUERY_REWRITE_PROMPT
+            },
+            *history_messages[-self.query_rewrite_history_messages:],
+            {
+                "role": "user",
+                "content": f"Latest question: {query}"
+            }
         ]
 
         # Broad catch: a failed rewrite must never block the answer.
@@ -742,7 +750,7 @@ class QABase(ServiceBase):
 
             rewritten = rewritten.strip().strip("\"'")
 
-            if rewritten and len(rewritten) <= QUERY_REWRITE_MAX_CHARS:
+            if rewritten and len(rewritten) <= self.query_rewrite_max_chars:
                 retrieval_query = rewritten
 
         except Exception as exc:

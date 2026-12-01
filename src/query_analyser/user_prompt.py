@@ -9,6 +9,32 @@ from typing import Any
 from ..services.llms.prompts.user_prompt import UserPromptBase
 
 
+# Routing instruction for the analyser SLM. A trailing backslash joins a
+# wrapped line with the next one; each rule is one line of the final prompt.
+ROUTING_PROMPT_TEMPLATE: str = """\
+You are a routing classifier. Given {num_services} services: '{service_string}', \
+decide which single service should handle the user's query.
+{history_block}{files_block} The query is '{question}'.
+ Routing rules, in order:
+ 1. Route by the INTENT of the query, not by keyword overlap with a service name.
+ 2. If the query refers to earlier turns (for example 'it', 'that', \
+'the previous one', 'what about...'), resolve what it refers to from the \
+conversation history and route by that resolved topic.
+ 3. If the query asks about an attached file (for example 'summarise this', \
+'what does the document say'), that is a QUESTION about the file, never a \
+request to store it: route to the service whose subject area matches the file \
+and question, or to the general question service if none matches. Never choose \
+the memory/database-update service just because a file is attached.
+ 4. An attached file does NOT change the route when the query is unrelated to it.
+ 5. Only choose the memory/database-update service when the user explicitly \
+asks to remember, save, or store something for later ('remember this', \
+'save this to memory'), not for questions.
+ 6. If several services could apply, choose the most specialised one; if none \
+apply, choose the general question service.
+{routing_hints} Answer in the form 'service N'. Just return which service \
+without any explanations."""
+
+
 class QueryAnalyserService(UserPromptBase):
     # Keyed by registry name, so a hint is only given for an enabled service
     # and always at the id the registry assigned.
@@ -120,34 +146,13 @@ class QueryAnalyserService(UserPromptBase):
             if file_names else ""
         )
 
-        user_prompt: str = (
-            f"You are a routing classifier. Given {self.num_services} services:"
-            f" '{self.service_string}',"
-            f" decide which single service should handle the user's query."
-            f"\n{history_block}{files_block}"
-            f" The query is '{question}'.\n"
-            f" Routing rules, in order:\n"
-            f" 1. Route by the INTENT of the query, not by keyword overlap with a"
-            f" service name.\n"
-            f" 2. If the query refers to earlier turns (for example 'it', 'that',"
-            f" 'the previous one', 'what about...'), resolve what it refers to"
-            f" from the conversation history and route by that resolved topic.\n"
-            f" 3. If the query asks about an attached file (for example"
-            f" 'summarise this', 'what does the document say'), that is a"
-            f" QUESTION about the file, never a request to store it: route to"
-            f" the service whose subject area matches the file and question, or"
-            f" to the general question service if none matches. Never choose the"
-            f" memory/database-update service just because a file is attached.\n"
-            f" 4. An attached file does NOT change the route when the query is"
-            f" unrelated to it.\n"
-            f" 5. Only choose the memory/database-update service when the user"
-            f" explicitly asks to remember, save, or store something for later"
-            f" ('remember this', 'save this to memory'), not for questions.\n"
-            f" 6. If several services could apply, choose the most specialised"
-            f" one; if none apply, choose the general question service.\n"
-            f"{self.routing_hints}"
-            f" Answer in the form 'service N'."
-            f" Just return which service without any explanations."
+        user_prompt: str = ROUTING_PROMPT_TEMPLATE.format(
+            num_services=self.num_services,
+            service_string=self.service_string,
+            history_block=history_block,
+            files_block=files_block,
+            question=question,
+            routing_hints=self.routing_hints
         )
 
         return user_prompt
