@@ -16,3 +16,8 @@ LLM_INSTANCE_DICT: dict[str, str] = {
     "gpt": "GPT",
     "ollama": "GPT"
 }
+
+
+# Registry name of the general question service, which has no persona of its own.
+# Its id is looked up from the live services registry by this name.
+GENERAL_SERVICE_NAME: str = "general_question_answering"
