@@ -19,7 +19,6 @@ from qdrant_client.models import (
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MEMORIES_ROOT = PROJECT_ROOT.joinpath("data", "memories")
-COLLECTION_NAME = "cosmic_collection"
 
 
 def _merge_move(src: Path, dst: Path) -> None:
@@ -111,6 +110,7 @@ def migrate_qdrant() -> None:
             load_dotenv(dotenv_path=env_file, override=False)
 
     qdrant_url = os.getenv("QDRANT_URL", "http://qdrant:6333")
+    collection_name = os.getenv("QDRANT_COLLECTION", "cosmic_collection")
 
     try:
         client = QdrantClient(url=qdrant_url)
@@ -119,8 +119,8 @@ def migrate_qdrant() -> None:
         return
 
     try:
-        if not client.collection_exists(COLLECTION_NAME):
-            print(f"Skipped Qdrant migration (collection {COLLECTION_NAME} does not exist)")
+        if not client.collection_exists(collection_name):
+            print(f"Skipped Qdrant migration (collection {collection_name} does not exist)")
             return
 
         legacy_filter = Filter(must=[
@@ -133,7 +133,7 @@ def migrate_qdrant() -> None:
 
         while True:
             points, _ = client.scroll(
-                collection_name=COLLECTION_NAME,
+                collection_name=collection_name,
                 scroll_filter=legacy_filter,
                 limit=100,
                 with_payload=True,
@@ -155,7 +155,7 @@ def migrate_qdrant() -> None:
                 metadata["memory_type"] = "system"
                 updated_ids.append(point.id)
                 client.set_payload(
-                    collection_name=COLLECTION_NAME,
+                    collection_name=collection_name,
                     payload={"metadata": metadata},
                     points=[point.id]
                 )
