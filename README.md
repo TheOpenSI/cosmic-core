@@ -1,9 +1,12 @@
 <h1 align="center">OpenSI-CoSMIC<br />-<br />Cognitive System of Machine Intelligent Computing</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-[![arXiv](https://img.shields.io/badge/ACIS-2024-oliver.svg)](https://arxiv.org/abs/2408.04910)
-[![Python](https://img.shields.io/badge/Python-3.14-3776AB.svg?style=flat&logo=python&logoColor=white)](https://www.python.org)
-[![Media](https://img.shields.io/badge/Media-2024-purple.svg)](https://www.canberra.edu.au/about-uc/media/newsroom/2024/november/ucs-opensi-researchers-develop-framework-to-integrate-and-interpret-ai-tools)
+<p align="center">
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-red.svg" alt="License: MIT"></a>
+  <a href="https://arxiv.org/abs/2408.04910"><img src="https://img.shields.io/badge/ACIS-2024-oliver.svg" alt="arXiv"></a>
+  <a href="https://www.python.org"><img src="https://img.shields.io/badge/Python-3.14-3776AB.svg?style=flat&logo=python&logoColor=white" alt="Python"></a>
+  <a href="https://www.canberra.edu.au/about-uc/media/newsroom/2024/november/ucs-opensi-researchers-develop-framework-to-integrate-and-interpret-ai-tools"><img src="https://img.shields.io/badge/Media-2024-purple.svg" alt="Media"></a>
+</p>
+
 **This is the official implementation of OpenSI flagship product - CoSMIC.**
 
 ---
