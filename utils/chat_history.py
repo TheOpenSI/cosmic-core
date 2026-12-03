@@ -1,11 +1,11 @@
 ### Core modules ###
 
 
-### Type hints ###
-from ..types.json_schemas import ChatHistorySchemaUpdate
+### Type hint modules ###
 
 
 ### Internal modules ###
+from ..apis.types.schemas.chatboxes import ChatHistorySchemaUpdate
 
 
 # Opening and closing lines of the block written by `build_context_from_chat_history()`.
