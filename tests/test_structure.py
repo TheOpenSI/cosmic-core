@@ -4,8 +4,8 @@ Structure smoke test for the COSMIC-236 refactor.
 Run from the repo root: `python tests/test_structure.py`.
 
 It imports the app, checks the routed endpoints, the model/tokenise/prompt
-registries, the prompt assets, the memory tier ranks and the relocated path
-constants. The lifespan is not started, so Qdrant, Ollama and `cosmic-db` are
+registries, the prompt assets, the original memory layout and the relocated
+path constants. The lifespan is not started, so Qdrant, Ollama and `cosmic-db` are
 not required.
 """
 
@@ -94,8 +94,9 @@ LEGACY_PATHS: tuple[str, ...] = (
     "bins/third_party",
     "apis/cores/dependencies.py",
     "apis/cores/db.py",
-    "data/memories/global",
-    "data/memories/users",
+    "data/memories/system",
+    "data/memories/user",
+    "data/memories/session",
     "src/services/qa.py",
     "src/services/memory",
     "src/services/llms",
@@ -181,7 +182,7 @@ def check_registries() -> None:
 
 def check_paths() -> None:
     assert ENV_PROJECT_ROOT == PROJECT_ROOT
-    assert MEMORIES_ROOT == PROJECT_ROOT.joinpath("data", "memories")
+    assert MEMORIES_ROOT == Path("/app/data/memories")
     assert STOCKFISH_BINARY_PATH == PROJECT_ROOT.joinpath(
         "bins",
         "Stockfish",
@@ -195,15 +196,14 @@ def check_paths() -> None:
     for legacy in LEGACY_PATHS:
         assert not PROJECT_ROOT.joinpath(legacy).exists(), f"legacy path still exists: {legacy}"
 
-    for tier in ("system", "user", "session"):
-        assert MEMORIES_ROOT.joinpath(tier).exists(), f"missing memory tier: {tier}"
+    for tier in ("global", "users"):
+        assert PROJECT_ROOT.joinpath("data", "memories", tier).exists(), f"missing memory path: {tier}"
 
 
 def check_memory_priority() -> None:
-    assert RAGBase._scope_rank(_Doc("system")) == 0
-    assert RAGBase._scope_rank(_Doc("global_memory")) == 0
+    assert RAGBase._scope_rank(_Doc("session")) == 0
     assert RAGBase._scope_rank(_Doc("user")) == 1
-    assert RAGBase._scope_rank(_Doc("session")) == 2
+    assert RAGBase._scope_rank(_Doc("global_memory")) == 2
 
 
 def check_relative_imports() -> None:
@@ -282,7 +282,7 @@ def run() -> None:
     check_relative_imports()
     check_import_groups()
     check_joinpath()
-    print("OK: routes, registries, prompts, memory tiers, imports and paths")
+    print("OK: routes, registries, prompts, memory layout, imports and paths")
 
 
 if __name__ == "__main__":

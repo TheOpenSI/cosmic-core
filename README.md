@@ -28,10 +28,9 @@ cosmic-core/
 │   ├── Fen-To-Board-Image/       # Git submodule (not referenced by runtime code yet)
 │   ├── Stockfish/                # Git submodule; setup fetches src/stockfish
 │   ├── setup.sh                  # Linux/macOS bootstrap
-│   ├── setup.ps1                 # Windows bootstrap
-│   └── migrate_memory_tiers.py   # One-off system/user/session migration
+│   └── setup.ps1                 # Windows bootstrap
 ├── data/                         # Datasets and the on-disk memory store
-│   └── memories/{system,user,session}/  # Memory tiers, priority system > user > session
+│   └── memories/{global,users}/  # Global documents + per-user/session uploads
 ├── docker/                       # Containerisation resources per service
 │   ├── fastapi/
 │   ├── ollama/
@@ -73,7 +72,11 @@ cosmic-core/
 │   ├── cosmic_core.env           # Generated core/RAG config (gitignored)
 │   ├── maps.py                   # SLM name -> instance mappings
 │   └── opensi_cosmic.py          # System orchestrator
-├── tests/                        # Runnable test harnesses
+├── tests/                        # Runnable test harnesses and planned suites
+│   ├── applications/
+│   ├── e2e/
+│   ├── integrations/
+│   └── units/
 ├── utils/                        # Helper functions and shared utility scripts
 ├── __init__.py                   # Package root (enables relative imports)
 ├── .dockerignore
@@ -155,8 +158,6 @@ Both are gitignored, so editing them never leaks secrets. A fresh clone still ru
 Secrets (`OPENAI_API_KEY`, `hf_token`, `hf_token_finetune`) and local overrides belong in the gitignored `apis/cores/cosmic_cfg.env` (or the shell/container environment). Nothing is read from a root `.env`.
 
 Precedence is: shell/container environment > `apis/cores/cosmic_cfg.env` + `src/cosmic_core.env` > `examples/*.example.env`.
-
-Existing deployments upgrading from the previous layout should run `bins/migrate_memory_tiers.py` once with Qdrant available; it renames the memory directories and indexes and rewrites the legacy `global_memory` Qdrant payloads to `system`.
 
 
 ---

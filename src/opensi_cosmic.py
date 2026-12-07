@@ -399,7 +399,7 @@ class OpenSICoSMIC:
 
             # Resolve which memory scopes are active for retrieval
             _services = self.get_services(raw=True)
-            system_service_names = [
+            global_service_names = [
                 s["name"] for s in _services
                 if s.get("status") is True
                 and s.get("memory_capability") is True
@@ -432,7 +432,7 @@ class OpenSICoSMIC:
                 verbose=False,
                 user_id=call_user_id,
                 session_id=session_id,
-                system_service_names=system_service_names,
+                global_service_names=global_service_names,
                 memory_service_active=memory_service_active,
                 has_files=has_files,
                 file_refs=file_refs, # pyright: ignore[reportUnknownArgumentType]

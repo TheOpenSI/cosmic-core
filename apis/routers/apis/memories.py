@@ -34,7 +34,7 @@ from ....utils.log_tool import set_color
 EMBEDDABLE_EXTENSIONS:  set[str] = {".pdf"}
 
 # Global and User document index instances. These are wired up at startup.
-_system_document_index: DocumentIndex | None = None
+_global_document_index: DocumentIndex | None = None
 _user_document_index:   DocumentIndex | None = None
 
 # Vector database used to embed uploaded files.
@@ -47,13 +47,13 @@ class SessionDeleteRequest(BaseModel):
 
 
 def set_document_indexes(
-    system_index: DocumentIndex,
+    global_index: DocumentIndex,
     user_index: DocumentIndex
 ) -> None:
     """Initialize document indexes (called once at startup)."""
-    global _system_document_index, _user_document_index
+    global _global_document_index, _user_document_index
 
-    _system_document_index = system_index
+    _global_document_index = global_index
     _user_document_index = user_index
 
 
@@ -80,10 +80,10 @@ async def upload_file(
     chat_session_id:    str = "default",
     user_id:            str = "default"
 ) -> dict[str, str | int]:
-    if memory_type in ("system", "global_memory"):
+    if memory_type == "global_memory":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="System memory uploads are not supported at the API level."
+            detail="Global memory uploads are not supported at the API level."
         )
 
     # ---- Duplicate filename check ----
@@ -105,13 +105,13 @@ async def upload_file(
     file_id: str = uuid7().hex[:8]
 
     if memory_type == "user":
-        save_dir = MEMORIES_ROOT.joinpath("user", user_id)
+        save_dir = MEMORIES_ROOT.joinpath("users", user_id)
     else:  # memory_type == "session"
-        save_dir = MEMORIES_ROOT.joinpath("session", chat_session_id)
+        save_dir = MEMORIES_ROOT.joinpath("users", user_id, "sessions", chat_session_id)
 
     save_dir.mkdir(parents=True, exist_ok=True)
 
-    # Combine the tier directory and file name.
+    # Combine the user/session directory and file name.
     file_path: Path = save_dir.joinpath(f"{file_id}_{file.filename}")
 
     # Create a folder and write that content in opened file
@@ -219,7 +219,7 @@ async def delete_session_data(request: SessionDeleteRequest) -> dict[str, bool |
 
     deleted_files:  int         = 0
     failed_paths:   list[str]   = []
-    session_dir:    Path        = MEMORIES_ROOT.joinpath("session", chat_session_id)
+    session_dir:    Path        = MEMORIES_ROOT.joinpath("users", user_id, "sessions", chat_session_id)
 
     if session_dir.exists():
         try:

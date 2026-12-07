@@ -23,7 +23,7 @@ EXAMPLE_ENV_FILES: tuple[Path, ...] = (
     PROJECT_ROOT.joinpath("examples", "cosmic_cfg.example.env"),
     PROJECT_ROOT.joinpath("examples", "cosmic_core.example.env"),
 )
-MEMORIES_ROOT: Path = PROJECT_ROOT.joinpath("data", "memories")
+MEMORIES_ROOT: Path = Path("/app/data/memories")
 
 
 def load_env() -> None:
