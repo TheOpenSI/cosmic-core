@@ -350,7 +350,7 @@ OAuth authentication can be integrated to enhance security and manage user acces
 ---
 # Debugging
 
-This repository supports a `debugpy` debug session from VS Code. Uncomment the `Debugging` block in `api.py`, start the containers, and attach with the **Attach `debugpy` to CoSMIC Docker container** launch configuration. See the [debug session guide](docs/DEBUG.md) for the full walkthrough.
+This repository supports a `debugpy` debug session from VS Code. Uncomment the `Debugging` block in `apis/cores/apis.py`, start the containers, and attach with the **Attach `debugpy` to CoSMIC Docker container** launch configuration. See the [debug session guide](docs/DEBUG.md) for the full walkthrough.
 
 ---
 # Conventions
