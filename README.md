@@ -23,6 +23,7 @@ cosmic-core/
 ├── default/                      # Dataset templates (TODO: to be merged into `/data` directory)
 ├── docker/                       # Containerisation resources and orchestration files
 │   └── dockerfiles/              # Dockerfile for each service defined in the Compose file
+├── docs/                         # Repository conventions and the debug session guide
 ├── modules/                      # Subservices for each of CoSMIC services (if any) (TODO: to be re-structured inside `/src` directory)
 ├── pipelines/                    # Depricated CoSMIC pipeline logic to work with OpenWebUI (TODO: to be removed from new structure)
 │   └── <others>/                 # Unit test files (TODO: to be moved into its own `/tests` folder on project root)
@@ -345,6 +346,11 @@ Currently, **CoSMIC** provides 5 core services, each discoverable via the **Serv
 # OAuth Implementation
 
 OAuth authentication can be integrated to enhance security and manage user access. For detailed setup instructions, refer to the [OAuth guide](./OAuth.md).
+
+---
+# Debugging
+
+This repository supports a `debugpy` debug session from VS Code. Uncomment the `Debugging` block in `apis/cores/apis.py`, start the containers, and attach with the **Attach `debugpy` to CoSMIC Docker container** launch configuration. See the [debug session guide](docs/DEBUG.md) for the full walkthrough.
 
 ---
 # Conventions
