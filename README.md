@@ -320,7 +320,7 @@ uv run fastapi dev
 
 ### **4. Verifying Native Setup**
 
-1. **FastAPI**: [localhost:8000/docs](http://localhost:8000/docs)
+1. **FastAPI**: [localhost:3000/docs](http://localhost:3000/docs)
 2. **Ollama**:
 - On `Windows/MacOS`, search for and open the **Ollama** application from your applications menu.
 - On `Linux`, search for **ollama** or type `ollama` in your terminal to start the application.
