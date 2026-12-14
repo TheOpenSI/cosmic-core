@@ -14,7 +14,7 @@ Re-comment the `Debugging` block in `apis/cores/apis.py` before you commit. An e
 Each repository publishes `debugpy` on its own host port, so all debug sessions can run at the same time with no configuration:
 
 - [`cosmic-db`](https://github.com/TheOpenSI/cosmic-db/blob/main/.vscode/launch.json) uses **5678**
-- [`cosmic-core`](https://github.com/TheOpenSI/cosmic-core/blob/production/.vscode/launch.json) uses **5679**
+- [`cosmic-core`](https://github.com/TheOpenSI/cosmic-core/blob/main/.vscode/launch.json) uses **5679**
 - [`cosmic-auth`](https://github.com/TheOpenSI/cosmic-auth/blob/main/.vscode/launch.json) uses **5680**
 
 Start the dockerised setup as usual and pick the attach configuration in VS Code (the prompt's default is 5679):
