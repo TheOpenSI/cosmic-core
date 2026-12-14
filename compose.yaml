@@ -93,7 +93,7 @@ services:
       - name: cosmic-debugpy
         target: 5678
         host_ip: 127.0.0.1
-        published: "5678"
+        published: "${COSMIC_CORE_DEBUG_PORT:-5678}"
         protocol: tcp
         app_protocol: http
         mode: host

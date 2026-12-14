@@ -8,7 +8,7 @@
       "request": "attach",
       "connect": {
         "host": "127.0.0.1",
-        "port": 5678
+        "port": "${input:debugPort}"
       },
       "linux": {
         "pathMappings": [
@@ -34,6 +34,14 @@
           }
         ]
       }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "debugPort",
+      "type": "promptString",
+      "description": "cosmic-core debugpy host port (COSMIC_CORE_DEBUG_PORT)",
+      "default": "5678"
     }
   ]
 }
