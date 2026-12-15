@@ -206,6 +206,14 @@ def check_memory_priority() -> None:
     assert RAGBase._scope_rank(_Doc("global_memory")) == 2
 
 
+def check_debug_config() -> None:
+    example = PROJECT_ROOT.joinpath("examples", "cosmic_cfg.example.env").read_text(encoding="utf-8")
+    compose = PROJECT_ROOT.joinpath("compose.yaml").read_text(encoding="utf-8")
+
+    assert "COSMIC_CORE_DEBUG_PORT=5679" in example, "missing debug port in cfg example"
+    assert "${COSMIC_CORE_DEBUG_PORT:-5679}" in compose, "missing debug port default in compose"
+
+
 def check_relative_imports() -> None:
     skip_parts = {
         "Fen-To-Board-Image",
@@ -279,6 +287,7 @@ def run() -> None:
     check_registries()
     check_paths()
     check_memory_priority()
+    check_debug_config()
     check_relative_imports()
     check_import_groups()
     check_joinpath()
