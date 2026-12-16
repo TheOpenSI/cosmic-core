@@ -60,14 +60,14 @@ class ChessBase(ServiceBase):
             print(
                 set_color(
                     status="error",
-                    information=f"!!!Error, stockfish binary file not exist: {binary_path}."
+                    information=f"!!!Error, stockfish binary file not exist: {self.binary_path}."
                 )
             )
             exit(1)
 
         # Set chess engine.
         self.stockfish = Stockfish(
-            path=binary_path,
+            path=str(self.binary_path),
             depth=20,
             parameters={
                 "Threads": 2,

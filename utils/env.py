@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 
 ### Internal modules ###
+from .log_tool import set_color
 
 
 # Repository root: utils/env.py -> utils/ -> root.
@@ -32,9 +33,27 @@ def load_env() -> None:
 
     Precedence: OS environment > runtime env files > examples.
     """
-    for env_file in (*ENV_FILES, *EXAMPLE_ENV_FILES):
+    for env_file, example_file in zip(ENV_FILES, EXAMPLE_ENV_FILES):
         if env_file.is_file():
             load_dotenv(
                 dotenv_path=env_file,
+                override=False
+            )
+        elif example_file.is_file():
+            print(
+                set_color(
+                    status="warning",
+                    information=(
+                        f"Missing runtime config {env_file}; falling back to example "
+                        f"{example_file}. Run bins/setup.sh (Linux/macOS) or "
+                        "bins/setup.ps1 (Windows) to create it."
+                    )
+                )
+            )
+
+    for example_file in EXAMPLE_ENV_FILES:
+        if example_file.is_file():
+            load_dotenv(
+                dotenv_path=example_file,
                 override=False
             )

@@ -48,9 +48,9 @@ cosmic-core/
 │       └── query_analyser/       # Query-analyser user prompts
 ├── src/                          # The "heart" of CoSMIC
 │   ├── models/                   # LLM providers (base.py + model families)
-│   │   ├── mistral/              # Mistral AI
-│   │   ├── google/               # Google (Gemma, future Gemini/Nano Banana)
-│   │   ├── openai/               # OpenAI (ChatGPT/GPT)
+│   │   ├── mistral/              # Mistral
+│   │   ├── google/               # Google (Gemma)
+│   │   ├── openai/               # OpenAI (GPT)
 │   │   └── ollama/               # Ollama runtime provider
 │   ├── tokenise/                 # Tokenising methods (base.py + company families)
 │   ├── rag/                      # Retrieval-augmented generation and vector storage
@@ -153,7 +153,7 @@ Run the setup script once after cloning (see [Setup & Execution](#setup--executi
 - `apis/cores/cosmic_cfg.env` — Ollama host, Qdrant URL, backend API URLs and CORS overrides.
 - `src/cosmic_core.env` — embedding, retrieval and reranking settings.
 
-Both are gitignored, so editing them never leaks secrets. A fresh clone still runs from the `examples/*.example.env` templates until those files exist.
+Both are gitignored, so editing them never leaks secrets. A fresh clone still runs from the `examples/*.example.env` templates until those files exist; missing runtime files fall back to the examples with a startup warning naming the skipped setup step.
 
 Secrets (`OPENAI_API_KEY`, `hf_token`, `hf_token_finetune`) and local overrides belong in the gitignored `apis/cores/cosmic_cfg.env` (or the shell/container environment). Nothing is read from a root `.env`.
 

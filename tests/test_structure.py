@@ -11,6 +11,8 @@ not required.
 
 
 ### Core modules ###
+import contextlib
+import io
 import os
 import re
 from pathlib import Path
@@ -25,7 +27,8 @@ import main as entrypoint
 from cosmic_core.prompts import system_prompts, user_prompts
 from cosmic_core.src import models, tokenise
 from cosmic_core.src.rag.base import RAGBase
-from cosmic_core.src.services.chess.chess import STOCKFISH_BINARY_PATH
+from cosmic_core.src.services.chess.chess import StockfishFENNextMove, STOCKFISH_BINARY_PATH
+from cosmic_core.utils import env as env_module
 from cosmic_core.utils.env import MEMORIES_ROOT
 from cosmic_core.utils.env import PROJECT_ROOT as ENV_PROJECT_ROOT
 
@@ -214,6 +217,35 @@ def check_debug_config() -> None:
     assert "${COSMIC_CORE_DEBUG_PORT:-5679}" in compose, "missing debug port default in compose"
 
 
+def check_env_fallback() -> None:
+    original_env_files = env_module.ENV_FILES
+    original_example_files = env_module.EXAMPLE_ENV_FILES
+
+    try:
+        env_module.ENV_FILES = (PROJECT_ROOT.joinpath("missing-runtime.env"),)
+        env_module.EXAMPLE_ENV_FILES = (
+            PROJECT_ROOT.joinpath("examples", "cosmic_cfg.example.env"),
+        )
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            env_module.load_env()
+
+        warning = output.getvalue()
+        assert "Warning" in warning and "setup.sh" in warning, "missing env fallback warning"
+    finally:
+        env_module.ENV_FILES = original_env_files
+        env_module.EXAMPLE_ENV_FILES = original_example_files
+
+
+def check_chess_engine() -> None:
+    if not STOCKFISH_BINARY_PATH.is_file():
+        return
+
+    engine = StockfishFENNextMove()
+    assert engine.stockfish.get_best_move() is not None
+
+
 def check_relative_imports() -> None:
     skip_parts = {
         "Fen-To-Board-Image",
@@ -288,6 +320,8 @@ def run() -> None:
     check_paths()
     check_memory_priority()
     check_debug_config()
+    check_env_fallback()
+    check_chess_engine()
     check_relative_imports()
     check_import_groups()
     check_joinpath()
