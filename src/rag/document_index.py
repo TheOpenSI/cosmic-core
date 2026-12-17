@@ -2,9 +2,11 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, List, Optional, Any
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 
@@ -26,6 +28,39 @@ def compute_content_hash(file_path: str) -> str:
     except OSError:
         return ""
     return sha.hexdigest()
+
+
+# File ids are 32 lowercase hex characters (a full uuid4).
+DOCUMENT_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+
+
+def new_document_id() -> str:
+    """
+    Generate a document id: 32 random hex characters (a uuid4).
+
+    Ids used to be the first 8 hex characters of a uuid7, which are only its
+    timestamp and stay the same for about 65 seconds, so files uploaded
+    together got the same id. With 122 random bits a clash is practically
+    impossible, across users, sessions, processes and machines, so no check
+    against existing ids is needed.
+
+    Returns:
+        str: a new document id.
+    """
+    return uuid4().hex
+
+
+def is_document_id(value: str) -> bool:
+    """
+    Check whether a string is a document id (32 lowercase hex characters).
+
+    Args:
+        value (str): e.g. the part of a file name before its first "_".
+
+    Returns:
+        bool: True if it is a document id.
+    """
+    return bool(DOCUMENT_ID_PATTERN.match(value))
 
 
 class DocumentMetadata:
