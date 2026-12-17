@@ -42,7 +42,7 @@ Prebuilt binaries are also on the [editorconfig-checker releases page](https://g
 Every push and pull request runs [editorconfig-checker](https://github.com/editorconfig-checker/editorconfig-checker)
 through `.github/workflows/editorconfig.yml`. It reads the root `.editorconfig` and
 `.editorconfig-checker.json`, which lists the paths the checker skips, such as `LICENSE`,
-`CONTRIBUTING` and generated or vendored files. It fails with the file and line it found.
+`CONTRIBUTING.md` and generated or vendored files. It fails with the file and line it found.
 
 The indentation width (`indent_size`) is applied by your editor; CI checks the
 indentation style and regular content rules. Git line endings are also normalised

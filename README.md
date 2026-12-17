@@ -84,7 +84,7 @@ cosmic-core/
 ├── .gitignore
 ├── .gitmodules
 ├── .python-version
-├── CONTRIBUTING
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
 ├── compose.yaml
@@ -393,7 +393,7 @@ For project support, please contact:
 We welcome any contributions from the community no matter if you are researchers, developers, and enthusiasts:
 
 - **Report issues**: found a bug or have a feature request? Open an issue on our [GitHub page](https://github.com/TheOpenSI/cosmic-core/issues)
-- **Submit pull requests**: please follow our [contribution guidelines](./CONTRIBUTING)
+- **Submit pull requests**: please follow our [contribution guidelines](./CONTRIBUTING.md)
 - **Make a donation**: support the project [here](https://payments.canberra.edu.au/Misc/tran?tran-type=OPENSI)
 
 ---
