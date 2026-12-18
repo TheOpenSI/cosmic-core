@@ -11,17 +11,6 @@ const Configuration: UserConfig = {
     rules: {
         // Validates the whole header against the three allowed formats; see GIT.md.
         'cosmic-header-format': [RuleConfigSeverity.Error, 'always'],
-        // Merged Jira titles have no type or parsed subject; cosmic-header-format checks them instead.
-        'type-empty': [RuleConfigSeverity.Disabled],
-        'subject-empty': [RuleConfigSeverity.Disabled],
-        // Descriptions and titles may use any case and punctuation.
-        'subject-case': [RuleConfigSeverity.Disabled],
-        'subject-full-stop': [RuleConfigSeverity.Disabled],
-        'header-max-length': [RuleConfigSeverity.Disabled],
-        'body-max-length': [RuleConfigSeverity.Disabled],
-        'body-max-line-length': [RuleConfigSeverity.Disabled],
-        'footer-max-length': [RuleConfigSeverity.Disabled],
-        'footer-max-line-length': [RuleConfigSeverity.Disabled],
         'type-enum': [
             RuleConfigSeverity.Error,
             'always',
@@ -40,6 +29,17 @@ const Configuration: UserConfig = {
                 'test',
             ],
         ],
+        // Merged Jira titles have no type or parsed subject; cosmic-header-format checks them instead.
+        'type-empty': [RuleConfigSeverity.Disabled],
+        'subject-empty': [RuleConfigSeverity.Disabled],
+        // Descriptions and titles may use any case and punctuation.
+        'subject-case': [RuleConfigSeverity.Disabled],
+        'subject-full-stop': [RuleConfigSeverity.Disabled],
+        'header-max-length': [RuleConfigSeverity.Disabled],
+        'body-max-length': [RuleConfigSeverity.Disabled],
+        'body-max-line-length': [RuleConfigSeverity.Disabled],
+        'footer-max-length': [RuleConfigSeverity.Disabled],
+        'footer-max-line-length': [RuleConfigSeverity.Disabled],
     },
 };
 
