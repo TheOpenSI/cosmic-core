@@ -15,10 +15,17 @@ preset and formatter, and run by `.github/workflows/commitlint.yaml`.
 [optional footer(s)]
 ```
 
-- **type** (required for conventional commits): one of the allowed types below.
-- **scope** (optional): the part of the project the commit touches, such as `api`, `ui` or `docs`.
+- **type** (required for conventional commits): one of the allowed types below, always lowercase.
+- **scope** (optional): the part of the project the commit touches, such as `api`, `ui` or `docs`,
+  always lowercase (letters, digits, `.`, `_`, `/` and `-`).
 - **!** (optional): a breaking-change marker, placed before the colon.
-- **description** (required): a short summary of the change, in lowercase, with no trailing period.
+- **description** (required): a short summary of the change, after exactly one space following the
+  colon. Any case and punctuation are allowed, but it must not contain a Jira ticket such as
+  `[COSMIC-411]` or a pull request number such as `(#99)` anywhere; tickets belong in merged Jira
+  titles or in a `Refs` footer.
+
+Conventional commits are only for regular commits. Merge and squash commits always use one of the
+merged Jira title formats below.
 - **body** (optional): extra detail about the change, separated from the header by a blank line.
 - **footers** (optional): metadata such as `Refs` or `BREAKING CHANGE`, each on its own line.
 
@@ -28,11 +35,19 @@ or footer.
 
 ## Merged Jira commits
 
-Merged commits that follow the Jira ticket title format are also accepted:
-`<JIRA ticket title> [COSMIC-NNN]`, optionally followed by ` (#PR)`. The local parser preset
-`.github/scripts/commitlint.parser-preset.ts` recognises these titles, treats the whole title as
-the description, and leaves the type empty, so the type and description-case rules do not apply to
-them. Conventional commits are still checked as usual.
+Merged pull request commits use the Jira ticket title instead, in one of two formats. The
+` (#PR)` pull request number is required in both, so every merge can be traced back to its PR:
+
+```
+<title> [COSMIC-NNN] (#PR)
+Sub-ticket [COSMIC-NNN]: <title> [COSMIC-NNN] (#PR)
+```
+
+- Only `COSMIC` tickets are accepted, written exactly as `[COSMIC-NNN]`.
+- The title is required and may use any case and punctuation, but it must not be only tickets, must
+  not end with another ticket, and must not start with a commit-type-like prefix such as `Feat:`
+  (that would let a conventional commit skip the type rules).
+- Parts are separated by exactly one space, with no leading or trailing spaces.
 
 Valid merged titles:
 
@@ -84,8 +99,18 @@ Invalid:
 ```
 added login page                  # missing type
 Feat: add login page              # type must be lowercase
-feat(ui): Add login page.         # description must be lowercase with no trailing period
+feat(UI): add login page          # scope must be lowercase
+feat:add login                    # missing space after the colon
+feat: add login [COSMIC-411]      # conventional description must not contain a ticket
+feat: [COSMIC-411] add login      # ...anywhere in it
+feat: add login (#99)             # conventional description must not contain a PR number
+feat: add (#99) login             # ...anywhere in it
 feature(ui): add login page       # unknown type, not in the allowed list
+[COSMIC-411]                      # missing ticket title and PR number
+[COSMIC-411] (#99)                # missing ticket title
+Add login [COSMIC-411]            # missing PR number
+Update readme [ABC-1] (#99)       # only COSMIC tickets are allowed
+Feat: add login [COSMIC-411] (#99) # a merged title must not start with a commit type
 ```
 
 ## CI check
@@ -107,9 +132,13 @@ Every push and pull request targeting `dev` runs commitlint through
 
 It reads `commitlint.config.ts`, which extends `@commitlint/config-conventional`, adds the
 `init` type, wires the local TypeScript parser preset `.github/scripts/commitlint.parser-preset.ts`
-(conventional commits and merged Jira titles) and the local TypeScript formatter
+(splits conventional headers for the stock type and scope rules), the local plugin
+`.github/scripts/commitlint.plugin.ts` (the `cosmic-header-format` rule, which checks every header
+against the three formats above and explains what is wrong), and the local TypeScript formatter
 `.github/scripts/commitlint.formatter.ts` (friendlier messages for common rule failures plus a hint
-pointing to this guide), disables `type-empty` so merged Jira commits are valid, and disables the
+pointing to this guide), disables `type-empty` and `subject-empty` so merged Jira commits are left to
+`cosmic-header-format`, disables `subject-case` and `subject-full-stop` so descriptions may use any
+case and punctuation, and disables the
 `header-max-length`, `body-max-length`, `body-max-line-length`, `footer-max-length` and
 `footer-max-line-length` rules so there are no character limits for the header, body or footer. A
 non-conforming commit fails the check with the rule it broke.
