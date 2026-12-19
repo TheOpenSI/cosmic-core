@@ -10,6 +10,7 @@ from dataclasses import (
 
 
 ### Internal modules ###
+from .document_index import DOCUMENT_ID_PATTERN
 from .vector_database import VectorDatabase
 from ...utils.log_tool import set_color
 
@@ -49,8 +50,8 @@ SESSION_FILE_LIST_ROUTE: str = "session_file_list"
 # Routes the query analyser uses when it cannot place a question.
 UNPLACED_SERVICE_IDS: tuple[str, ...] = ("0", "-1")
 
-# File refs are "<8-hex document_id>_<file name>".
-FILE_ID_PATTERN = re.compile(r"^[0-9a-f]{8}$")
+# File refs are "<32-hex document_id>_<file name>".
+FILE_ID_PATTERN = DOCUMENT_ID_PATTERN
 
 MISSING_FILE_LLM_NOTE: str = """\
 IMPORTANT: the user's message refers to an attached file, but NO file is \
@@ -178,7 +179,7 @@ class AttachmentResolver:
                 print(
                     set_color(
                         "warning",
-                        f"[qa] WARNING: unparseable file ref '{ref}' (no 8-hex file_id); skipping."
+                        f"[qa] WARNING: unparseable file ref '{ref}' (no file_id); skipping."
                     )
                 )
                 continue
