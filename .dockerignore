@@ -9,7 +9,7 @@ bins/Fen-To-Board-Image/
 tests/
 .gitattributes
 .gitignore
-CONTRIBUTING
+CONTRIBUTING.md
 *.md*
 !LICENSE*
 *compose.yaml*

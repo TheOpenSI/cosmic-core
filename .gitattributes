@@ -39,7 +39,7 @@ Dockerfile        text
 AUTHORS           text
 CHANGELOG         text
 CHANGES           text
-CONTRIBUTING      text
+CONTRIBUTING.md   text
 COPYING           text
 copyright         text
 *COPYRIGHT*       text
