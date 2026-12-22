@@ -5,7 +5,6 @@ from datetime import (
 )
 from os import getenv
 from pathlib import Path
-import uuid
 
 
 ### Type hint modules ###
@@ -26,7 +25,10 @@ from .rag.attachment_context import (
 )
 from .maps import GENERAL_SERVICE_NAME
 from .rag.base import RAGBase
-from .rag.document_index import DocumentMetadata
+from .rag.document_index import (
+    DocumentMetadata,
+    new_document_id
+)
 from .services.base import ServiceBase
 from .services.chess.chess import (
     STOCKFISH_BINARY_PATH,
@@ -342,7 +344,7 @@ class QABase(ServiceBase):
             and (user_id)
         ):
             payload = DocumentMetadata(
-                document_id=uuid.uuid4().hex[:8],
+                document_id=new_document_id(),
                 user_id=user_id,
                 memory_type="user",
             ).to_vector_payload()
@@ -923,7 +925,7 @@ class QABase(ServiceBase):
             has_files (bool, optional): if the user attached files to the question. Defaults to False.
 
             file_refs (list[str] | None, optional):
-                attached file references in "<8-hex file_id>_<name>" form. Defaults to None.
+                attached file references in "<file_id>_<name>" form. Defaults to None.
 
             history_messages (list[dict[str, str]] | None, optional):
                 prior user and assistant turns, sent to the LLM as chat messages. Defaults to None.

@@ -2,7 +2,6 @@
 import os
 import mimetypes
 import shutil
-from uuid import uuid7
 from fastapi import (
     APIRouter,
     UploadFile,
@@ -23,7 +22,8 @@ from ...cores.tags import APITag
 from ....src.rag.document_index import (
     DocumentIndex,
     DocumentMetadata,
-    compute_content_hash
+    compute_content_hash,
+    new_document_id
 )
 from ....src.rag.vector_database import VectorDatabase
 from ....utils.env import MEMORIES_ROOT
@@ -102,7 +102,7 @@ async def upload_file(
                     detail=f"A file with the name '{file.filename}' already exists."
                 )
 
-    file_id: str = uuid7().hex[:8]
+    file_id: str = new_document_id()
 
     if memory_type == "user":
         save_dir = MEMORIES_ROOT.joinpath("users", user_id)

@@ -4,7 +4,6 @@ import logging
 import mimetypes
 import os
 import time
-from uuid import uuid7
 from datetime import (
     datetime,
     timezone
@@ -36,7 +35,9 @@ from typing import Optional
 from .document_index import (
     DocumentIndex,
     DocumentMetadata,
-    compute_content_hash
+    compute_content_hash,
+    is_document_id,
+    new_document_id
 )
 
 
@@ -168,7 +169,7 @@ class StorageEventHandler(FileSystemEventHandler):
         renamed = False
 
         if not file_id:
-            file_id = uuid7().hex[:8]
+            file_id = new_document_id()
             original_filename = filename
             renamed = True
 
@@ -357,7 +358,7 @@ class StorageEventHandler(FileSystemEventHandler):
         """Extract file_id and original_filename from filename.
 
         Expected format: {file_id}_{original_filename}
-        file_id is 8-character hex string
+        file_id is a 32-character hex string
 
         Returns:
             Tuple of (file_id, original_filename) or (None, None) if format invalid
@@ -368,8 +369,7 @@ class StorageEventHandler(FileSystemEventHandler):
         parts = filename.split("_", 1)
         potential_id = parts[0]
 
-        # Check if it's 8-char hex string
-        if len(potential_id) == 8 and all(c in "0123456789abcdef" for c in potential_id):
+        if is_document_id(potential_id):
             return potential_id, parts[1] if len(parts) > 1 else filename
 
         return None, None
