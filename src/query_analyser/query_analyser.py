@@ -1,130 +1,362 @@
-# -------------------------------------------------------------------------------------------------------------
-# File: query_analyser.py
-# Project: Open Source Institute-Cognitive System of Machine Intelligent Computing (OpenSI-CoSMIC)
-# Contributors:
-#     Danny Xu <danny.xu@canberra.edu.au>
-# 
-# Copyright (c) 2024 Open Source Institute
-# 
-# Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-# documentation files (the "Software"), to deal in the Software without restriction, including without
-# limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-# the Software, and to permit persons to whom the Software is furnished to do so, subject to the following
-# conditions:
-# 
-# The above copyright notice and this permission notice shall be included in all copies or substantial
-# portions of the Software.
-# 
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-# LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-# IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-# WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-# -------------------------------------------------------------------------------------------------------------    
+### Core modules ###
+from datetime import datetime
+from sys import exit
+from pathlib import Path
+from re import search
 
-import os, sys, re
 
-sys.path.append(f"{os.path.dirname(os.path.abspath(__file__))}/../..")
+### Type hint modules ###
 
-from src.services.llms import llm as llm_instances
-from src.services.llms.llm import get_instance
-from src.query_analyser import user_prompt as query_user_prompt_instances
-from src.maps import LLM_INSTANCE_DICT
-from utils.log_tool import set_color
-from utils.module import get_instance
 
-# =============================================================================================================
+### Internal modules ###
+from ...prompts.user_prompts.query_analyser import prompts as query_user_prompt_instances
+from .. import models as llm_instances
+from ..maps import (
+    GENERAL_SERVICE_NAME,
+    LLM_INSTANCE_DICT
+)
+from ...utils.env import PROJECT_ROOT
+from ...utils.log_tool import set_color
+from ...utils.module import get_instance
+
+
+# Phrases that mark an explicit request to store something in memory.
+SAVE_MARKERS: tuple[str, ...] = (
+    "remember",     "save",     "store",
+    "memoris",      "memoriz",  "add to memory"
+)
+
+# Openings that mark a query as a question rather than a save command.
+QUESTION_STARTS: tuple[str, ...] = (
+    "what",     "which",    "how",      "why",      "who",
+    "when",     "where",    "whose",    "summar",   "list",
+    "tell",     "show",     "explain",  "describe", "give",
+    "can ",     "could ",   "do ",      "does ",    "did ",
+    "is ",      "are "
+)
+
 
 class QueryAnalyser:
     def __init__(
         self,
-        llm_name: str="mistral-7b-instruct-v0.1",
-        seed: int=0,
-        is_quantized: bool=False,
-        service_index: int=-1,
-        device: str="cuda"
-    ):
-        """Query analyser to select a service.
+        llm_name:       str     = "qwen2.5:7b",
+        seed:           int     = 0,
+        is_quantised:   bool    = False,
+        device:         str     = "cuda"
+    ) -> None:
+        """
+        Query analyser to select a service.
 
         Args:
-            llm_name (str, optional): LLM name for analyser. Defaults to "mistral-7b-instruct-v0.1".
-            seed (int, optional): response generation seed. Defaults to 0.
-            is_quantized (bool, optional): use quantized LLM. Defaults to False.
-            service_index(int, optional): use selected service, otherwise automatically select.
-            device (str, optional): use cuda or cpu for LLM. Defaults to "cuda".
+            llm_name (str, optional):
+                LLM name for analyser. Defaults to "qwen2.5:7b".
+
+            seed (int, optional):
+                response generation seed. Defaults to 0.
+
+            is_quantised (bool, optional):
+                use quantized LLM. Defaults to False.
+
+            device (str, optional):
+                use cuda or cpu for LLM. Defaults to "cuda".
         """
         # Set config.
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        self.root = f"{current_dir}/../.."
+        self.root = PROJECT_ROOT
         self.device = device
-
-        # Set a list of services.
-        self.services = {
-            "0": "if it is a chess game, predict the next chess move by providing a sequence of moves or a FEN",
-            "1": "update the vector database with a declarative sentence (not a question) or a pdf document",
-            "2": "generate or improve a code or answer a question in order to generate or improve a code",
-            "3": "answer a question or provide a reasoning, which cannot be achieved by the other services"
-        }
-
-        # Set chess services.
-        self.chess_services = {
-            "0.0": "predict next move given a chess FEN",
-            "0.1": "predict next move given a sequence of moves"
-        }
-
-        # Get full services.
-        self.full_services = {**self.services, **self.chess_services}
-
-        # Get the number of services.
-        self.num_services = len(self.services)
-
-        # Set provided service.
-        self.service_index = service_index
 
         # Build LLM instance from class defined in .py if llm_name is supported.
         if llm_name in LLM_INSTANCE_DICT.keys():
             llm_instance_name = LLM_INSTANCE_DICT[llm_name]
+
         elif llm_name.find("gpt") > -1:
             llm_instance_name = "GPT"
+
         elif llm_name.find("ollama") > -1:
             llm_instance_name = "Ollama"
+
         else:
-            print(set_color("error", f"Unsupported LLM: {llm_name}."))
-            sys.exit()
+            print(
+                set_color(
+                    status="error",
+                    information=f"Unsupported LLM: {llm_name}."
+                )
+            )
+            exit(1)
 
         # Build LLM instance from class defined in .py
-        self.llm = get_instance(llm_instances, llm_instance_name)(
+        self.llm = get_instance(
+            instances=llm_instances,
+            instance_name=llm_instance_name
+        )(
             llm_name=llm_name,
             seed=seed,
-            is_quantized=is_quantized,
+            is_quantised=is_quantised,
             use_example=False,
             is_truncate_response=True,
             device=device
         )
 
+        return None
+
+
+    def __call__(
+        self,
+        query:      str,
+        # NOTE:
+        # for legacy purposes. Change to `dict[int, dict[str, str]]` type when
+        # update to handle `int` properly
+        services:       dict[str, dict[str, str]],
+        verbose:        bool                = False,
+        chat_history:   str                 = "",
+        file_names:     list[str] | None    = None
+    ) -> tuple[str, dict[str, str | datetime | int | bool | None]]:
+        """
+        Analyse query to get service option.
+
+        Args:
+            query (str):
+                question.
+
+            services (dict[str, dict[str, str]]):
+                all available services for Query Analyser, which then being used
+                to re-structure question with its prompting techniques.
+
+            verbose (bool, optional):
+                debug mode. Default to False.
+
+            chat_history (str, optional):
+                recent conversation turns from the current session, so intent is
+                resolved for follow-up questions that only make sense in context
+                ("what about its committees?"). Default to "".
+
+            file_names (list[str], optional):
+                names of files attached to this message. A question about an
+                attached document carries intent the query text alone may not
+                ("summarise this"), and the file name often carries the topic.
+                Default to None.
+
+        Returns:
+            service_option (str):
+                service option.
+
+            service_info_dict (dict[str, str | int | bool | None]):
+                updated information dictionary.
+        """
+        # Set a list of services.
+        self.services: dict[str, str] = {
+            service_id: service_info["desc"]
+            for (service_id, service_info) in services.items()
+        }
+
+        # Pin routing-hint examples in the prompt to the ids the registry
+        # actually assigned, so a disabled service is never hinted at.
+        self.service_ids_by_name: dict[str, str] = {
+            service_info["name"]: service_id
+            for (service_id, service_info) in services.items()
+            if "name" in service_info
+        }
+
+        # # There is/are active services from fetched API endpoint
+        # if len(self.services) != 0:
+        #     pass
+
+        # # No active services found from fetched API endpoint
+        # else:
+        #     raise HTTPException(
+        #         status_code=status.HTTP_404_NOT_FOUND,
+        #         detail={
+        #             "status": "404 - Not Found",
+        #             "message": "{trig:s}: {cond:s}".format(
+        #                 trig="EmptyServiceError",
+        #                 cond="No active services found from fetched API endpoint. At least 1 service is required to for Query Analyser."
+        #             )
+        #         }
+        #     )
+
+        # Chect if chess is one of the services, if yes, then add chess subservices to full services.
+        self.full_services: dict[str, str] = dict(self.services)
+
+        if "1" in self.services:
+            self.chess_subservices: dict[str, str] = {
+                "1.0": "predict next move given a chess FEN",
+                "1.1": "predict next move given a sequence of moves"
+            }
+
+            self.full_services.update(self.chess_subservices)
+
+
+        # print(
+        #     set_color(
+        #         status="info",
+        #         information=f"Full services from Query Analyser: {self.full_services}"
+        #     )
+        # )
+
+        # Get the number of services.
+        self.num_services: int = len(self.services)
+
         # Set user prompter for service option.
         self.user_prompter_service = get_instance(
-            query_user_prompt_instances,
-            "QueryAnalyserService"
-        )(services=self.services)
+            instances=query_user_prompt_instances,
+            instance_name="QueryAnalyserService"
+        )(
+            services=self.services,
+            service_ids_by_name=self.service_ids_by_name
+        )
 
-        # Set user prompter for system information.
-        self.user_prompter_system_info = get_instance(
-            query_user_prompt_instances,
-            "QueryAnalyserSystemInfo"
-        )(services=self.services)
+        # Create an initial information dictionary.
+        service_info_dict: dict[str, str | int | bool | None] = {
+            "query":        query,
+            "input_token":  0,
+            "output_token": 0
+        }
+
+        # Set the user prompter for service option.
+        self.llm.set_user_prompter(self.user_prompter_service)
+
+        # NOTE:
+        # This's the 1st time QA sent user query + its combined prompt
+        # (user & system prompting). We only use Ollama models at the moment so
+        # it's safe to assume that `self.llm` is calling methods from `Ollama.py`.
+        (
+            service_analysis,
+            _service_raw_analysis,
+            service_response_timestamp,
+            service_input_token,
+            service_output_token
+        ) = self.llm(
+            question=query,
+            context={
+                "chat_history": chat_history,
+                "file_names":   list(file_names or [])
+            }
+        )
+
+        # Get the service option.
+        service_option: str = self.mapping(response=service_analysis)
+
+        # Pre-dispatch guard: the SLM often picks service 2 (memory update) for
+        # plain questions about a file. This only corrects the routing decision;
+        # the `elif service_option == "2"` branch below is the dispatch that
+        # runs the memory update for whatever route survives this guard.
+        if service_option == "2":
+            service_option = self._guard_memory_route(
+                query=query,
+                has_files=bool(file_names)
+            )
+
+        # print(
+        #     set_color(
+        #         status="info",
+        #         information=f"Selected service from SLM response (user query has been re-prompted by Query Analyser): {service_option}"
+        #     )
+        # )
+
+        # Analysis information.
+        if verbose:
+            print(
+                set_color(
+                    status="info",
+                    information="{0:s}\n{1:s}\n{2:s}".format(
+                        f"Query: {query}",
+                        f"Analysis: {service_analysis}",
+                        f"Service: {service_option}"
+                    )
+                )
+            )
+
+        if service_option == "1":
+            # Remove last symbol.
+            if query[-1] in [
+                ",",
+                ".",
+                "!",
+                "?"
+            ]:
+                query = query[:-1]
+
+            # Predict the next move in chess game.
+            (
+                service_option,
+                service_info_dict
+            ) = self.chess_parse(
+                query=query,
+                service_info_dict=service_info_dict
+            )
+
+        elif service_option == "2":
+            # Update the vector database.
+            (
+                service_option,
+                service_extra_info
+            ) = self.update_vector_database_parse(query=query)
+
+            service_info_dict.update(service_extra_info)
+
+        service_info_dict["response_timestamp"] = service_response_timestamp
+        service_info_dict["input_token"]        = service_input_token
+        service_info_dict["output_token"]       = service_output_token
+
+        return (
+            service_option,
+            service_info_dict
+        )
+
+
+    def _guard_memory_route(
+        self,
+        query: str,
+        has_files: bool
+    ) -> str:
+        """
+        Keep a question from being routed to the memory-update service.
+
+        The SLM conflates mentions of files with service 2's "update the database
+        with a PDF" description regardless of prompt instructions, which saves the
+        question itself as a memory. Only an explicit save command keeps service 2.
+
+        Args:
+            query (str): question.
+            has_files (bool): a file is attached to this message.
+
+        Returns:
+            service_option (str): "2", or the general service id looked up by
+                `GENERAL_SERVICE_NAME` (else "-1" when that service is disabled).
+        """
+        service_option: str = "2"
+        lowered_query: str = query.lower().strip()
+
+        is_save_command: bool = any(marker in lowered_query for marker in SAVE_MARKERS)
+        is_question: bool = lowered_query.endswith("?") or lowered_query.startswith(QUESTION_STARTS)
+
+        if not is_save_command and (is_question or has_files):
+            service_option = self.service_ids_by_name.get(GENERAL_SERVICE_NAME, "-1")
+
+            print(
+                set_color(
+                    status="info",
+                    information=f"[query_analyser] Question is not a save command; rerouting service 2 -> {service_option}."
+                )
+            )
+
+        return service_option
+
 
     def quit(self):
-        """Quit by releasing model memory and instance.
+        """
+        Quit by releasing model memory and instance.
         """
         # Release memory of LLM.
-        if self.llm: self.llm.quit()
+        if self.llm:
+            self.llm.quit()
+
 
     def mapping(
         self,
         response: str
     ):
-        """Parse response to get service option.
+        """
+        Parse response to get service option.
 
         Args:
             response (str): response from LLM analysis.
@@ -136,25 +368,37 @@ class QueryAnalyser:
         response = response.lower()
 
         # Truncate to get the option index.
-        option = re.search('service (\d{1,3}\.\d{1,3}|\d{1,3})', response)
+        option = search(
+            pattern=r"service (\d{1,3}\.\d{1,3}|\d{1,3})",
+            string=response,
+            flags=0
+        )
 
         if option:
             option = option.group(1)
 
             if option not in self.full_services.keys():
-                print(set_color("error", f"Unknown service '{option}' from '{response}'."))
-
+                print(
+                    set_color(
+                        status="error",
+                        information=f"Unknown service '{option}' from '{response}'."
+                    )
+                )
                 return "-1"
+
+            else:
+                return option
+
         else:
             return "-1"
 
-        return option
 
     def get_service(
         self,
         index: int
     ):
-        """Get the description of the service.
+        """
+        Get the description of the service.
 
         Args:
             index (int): index of the service.
@@ -166,208 +410,161 @@ class QueryAnalyser:
         if index not in self.full_services.keys():
             return None
 
-        return self.services[index]
+        return self.services[str(object=index)]
+
 
     def chess_parse(
         self,
         query: str,
         service_info_dict: dict
     ):
-        """Parse query to get chess service.
+        """
+        Parse query to get chess service.
 
         Args:
-            query (str): question.
-            service_info_dict (dict): dictionary to contain parsed information.
+            query               (str):  question.
+            service_info_dict   (dict): dictionary to contain parsed information.
 
         Returns:
-            service_option (str): service option.
-            service_info_dict (dict): updated information dictionary.
+            service_option      (str):  service option.
+            service_info_dict   (dict): updated information dictionary.
         """
         # Default service option.
         service_option = "-1"
 
         # Parse move string.
-        move_match = re.search('[\[,\:](.*?[,\s].*?)[\.,\]]?$', query)
+        move_match = search(
+            pattern="[\[,\:](.*?[,\s].*?)[\.,\]]?$",
+            string=query,
+            flags=0
+        )
 
         # Parse FEN string.
-        fen_match = re.search(
-            '(((?:[rnbqkpRNBQKP1-8]+\/){7})[rnbqkpRNBQKP1-8]+)' \
-            '\s([b|w])\s(-|[K|Q|k|q]{1,4})\s(-|[a-h][1-8])\s(\d+\s\d+)$',
-            query
+        fen_match = search(
+            pattern="{0:s}{1:s}".format(
+                "(((?:[rnbqkpRNBQKP1-8]+\/){7})[rnbqkpRNBQKP1-8]+)",
+                "\s([b|w])\s(-|[K|Q|k|q]{1,4})\s(-|[a-h][1-8])\s(\d+\s\d+)$"
+            ),
+            string=query,
+            flags=0
         )
 
         if fen_match:
             # Given FEN.
             current_fen = fen_match.group()
-            service_option = "0.0"
+            service_option = "1.0"
             service_info_dict.update({"fen": current_fen})
+
         elif move_match:
             # Given a sequence of moves.
             current_moves = move_match.group(1)
-            service_option = "0.1"
+            service_option = "1.1"
             service_info_dict.update({"moves": current_moves})
+
         else:
             # Invalid inputs.
             if query.find("predict") > -1 or query.find("next move") > -1:
                 print(
                     set_color(
-                        "hint",
-                        f"For chess move prediction, index a sequence of moves or FEN with \":\"."
+                        status="hint",
+                        information="For chess move prediction, index a sequence of moves or FEN with \":\"."
                     )
                 )
 
-        return service_option, service_info_dict
+        return (service_option, service_info_dict)
+
 
     def update_vector_database_parse(
         self,
         query: str,
-        service_info_dict: dict
-    ):
-        """Parse query to get text or document path to update vector database.
+    ) -> tuple[str, dict[str, bool | str | None]]:
+        """
+        Parse query to get text or document path to update vector database.
 
         Args:
-            query (str): question.
-            service_info_dict (dict): dictionary to contain parsed information.
+            query (str):
+                question.
 
         Returns:
-            service_option (str): service option.
-            service_info_dict (dict): updated information dictionary.
+            service_option (str):
+                service option.
+
+            service_extra_info (dict[str, bool | str | None]):
+                extra information needed to current information dictionary.
         """
-        service_option = "1"
+        service_option: str = "2"
 
-        # Check if context is a .pdf.
-        is_a_document = query.find(".pdf") > -1
-
-        # Update information dictionary.
-        service_info_dict.update({
-            "is_a_document": is_a_document,
+        # Memory-specific information dictionary
+        service_extra_info: dict[str, bool | str | None] = {
             "text": None,
             "document_path": None
-        })
+        }
 
-        if is_a_document:
+        # Check if context is a .pdf.
+        if query.find(".pdf") > -1:
+            service_extra_info.update({"is_a_document": True})
+
             # Parse move string
-            document_path = re.search('(?<=\:\s)(.*?)+\.pdf', query)
+            document_path = search(
+                pattern=r"(?<=\:\s)(.*?)+\.pdf",
+                string=query,
+                flags=0
+            )
 
             if document_path:
                 document_path = document_path.group()
+
             else:
-                print(set_color(
-                    "warning",
-                    f"Invalid document query [tip: pdf file(s) is required.]")
+                print(
+                    set_color(
+                        status="warning",
+                        information="Invalid document query [tip: pdf file(s) is required.]"
+                    )
                 )
 
-                return service_option, service_info_dict
+                return (
+                    service_option,
+                    service_extra_info
+                )
 
             # Check if not an absolute path, convert to an absoluate path.
-            if not os.path.isabs(document_path):
-                document_path = os.path.join(self.root, document_path)
+            if not Path(document_path).resolve(strict=True).is_absolute():
+                document_path = str(self.root.joinpath(document_path))
 
-            # Update information dictionary.
-            service_info_dict["document_path"] = document_path
+            # Update our extra information dictionary
+            service_extra_info["document_path"] = document_path
+
         else:
+            service_extra_info.update({"is_a_document": False})
+
             # Extract text.
-            text = re.search('\:((\"|\')?(.*?)[\",\']?$)', query)
+            text = search(
+                pattern=r"\:((\"|\')?(.*?)[\",\']?$)",
+                string=query,
+                flags=0
+            )
 
             if text:
                 text = text.group(0)
                 text = text.replace(": ", "").replace(":", "")
 
-                # Update information dictionary.
-                service_info_dict["text"] = text
+                # Update our extra information dictionary
+                service_extra_info["text"] = text
+
             else:
-                print(set_color(
-                    "warning",
-                    f"Invalid text query [tip: index the text with :]")
+                print(
+                    set_color(
+                        status="warning",
+                        information="Invalid text query [tip: index the text with :]"
+                    )
                 )
 
-        return service_option, service_info_dict
+                return (
+                    service_option,
+                    service_extra_info
+                )
 
-    def get_system_information_relevance(
-        self,
-        response: str
-    ):
-        """Get whether the question is related to system information from response.
-
-        Args:
-            response (str): LLM response.
-
-        Returns:
-            relevance (bool): whether being related to.
-        """
-        relevance = response.lower().find("yes") > -1
-
-        return relevance
-
-    def __call__(
-        self,
-        query: str,
-        verbose: bool=False
-    ):
-        """Analyse query to get service option.
-
-        Args:
-            query (str): question.
-            verbose (bool, optional): debug mode. Default to False.
-
-        Returns:
-            service_option (str): service option.
-            service_info_dict (dict): updated information dictionary.
-        """
-        # Create an initial information dictionary.
-        service_info_dict = {
-            "query": query,
-            "system_information_relevance": False,
-            "system_information": ""
-        }
-
-        if self.service_index >= 0:
-            service_option = str(self.service_index)
-        else:
-            # Set the user prompter for service option.
-            self.llm.set_user_prompter(self.user_prompter_service)
-
-            # Get raw anlysis from LLM to select a service.
-            service_analysis = self.llm(query)[0]
-
-            # Get the service option.
-            service_option = self.mapping(service_analysis)
-
-        # Analysis information.
-        if verbose:
-            print(set_color(
-                "info",
-                f"Query: {query}, analysis: {service_analysis}, service: {service_option}."
-            ))
-
-        if service_option == "0":
-            # Remove last symbol.
-            if query[-1] in [",", ".", "!", "?"]: query = query[:-1]
-
-            # Predict the next move in chess game.
-            service_option, service_info_dict = self.chess_parse(query, service_info_dict)
-        elif service_option == "1":
-            # Update the vector database.
-            service_option, service_info_dict = self.update_vector_database_parse(
-                query,
-                service_info_dict
-            )
-        else:
-            # Set the user prompter for system information relevance.
-            self.llm.set_user_prompter(self.user_prompter_system_info)
-
-            # Get the response for whether the query is related to system information.
-            relevance_analysis: str = self.llm(query)[0]
-
-            # Get whether the question is related to system information.
-            relevance: bool = self.get_system_information_relevance(relevance_analysis)
-
-            # Update system information relevance.
-            service_info_dict["system_information_relevance"] = relevance
-
-            # Add the system information if it is related to the question.
-            if relevance:
-                service_info_dict["system_information"] = \
-                    self.user_prompter_system_info.system_information
-
-        return service_option, service_info_dict
+        return (
+            service_option,
+            service_extra_info
+        )

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mfussenegger/dapconfig-schema/master/dapconfig-schema.json",
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach `debugpy` to CoSMIC Docker container (`cosmic-core`)",
+      "type": "python",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": "${input:debugPort}"
+      },
+      "linux": {
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}",
+            "remoteRoot": "/app"
+          }
+        ]
+      },
+      "osx": {
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}",
+            "remoteRoot": "/app"
+          }
+        ]
+      },
+      "windows": {
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}",
+            "remoteRoot": "/app"
+          }
+        ]
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "debugPort",
+      "type": "promptString",
+      "description": "`cosmic-core` debugging port (COSMIC_CORE_DEBUG_PORT)",
+      "default": "5679"
+    }
+  ]
+}
