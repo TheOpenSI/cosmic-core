@@ -22,7 +22,7 @@ services:
       - name: ollama
         target: 11434
         host_ip: 127.0.0.1
-        published: "11435"
+        published: "${OLLAMA_SERVICE_PORT:-11435}"
         protocol: tcp
         app_protocol: http
         mode: host
