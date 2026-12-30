@@ -236,7 +236,40 @@ docker compose logs -f ollama # Rootless by default since Docker runs through a 
 > [!IMPORTANT]
 > **Please wait until you see `Model <SLM> is available on the server.` before sending requests to CoSMIC.**
 
-### **3. Verifying Docker Services**
+### **3. Customizing Data Mounts and Ollama Port**
+
+By default, Ollama data is stored in a Docker named volume. To bind-mount it from
+a host directory instead, create a `compose.override.yaml` next to `compose.yaml`:
+
+```yaml
+services:
+  ollama:
+    volumes:
+      - type: bind
+        source: /path/to/ollama-data
+        target: /root/.ollama
+```
+
+Compose loads this override automatically when starting from `cosmic-core`
+(`docker compose up --build -d`).
+
+To change the published Ollama port (default `11435`), set `OLLAMA_SERVICE_PORT`
+in `apis/cores/cosmic_cfg.env` (copied from `examples/cosmic_cfg.example.env` by
+the setup script) and start Compose with that file:
+
+```bash
+docker compose --env-file apis/cores/cosmic_cfg.env up --build -d
+```
+
+You can also export `OLLAMA_SERVICE_PORT` in the shell to override the file.
+
+> [!NOTE]
+> When starting the unified stack from
+> [cosmic-docker](https://github.com/TheOpenSI/cosmic-docker), apply the same
+> override through `cosmic-docker` (its own `compose.override.yaml` or
+> `include`), since the unified stack only includes `compose.yaml`.
+
+### **4. Verifying Docker Services**
 
 Once containers are running, verify everything is healthy:
 
