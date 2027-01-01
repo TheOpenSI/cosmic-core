@@ -35,4 +35,4 @@ To propose a new service for our project, please raise it in our Slack channel s
 To propose a new API or new endpoint, please raise it in our Slack channel, describing the endpoint, its inputs and outputs, and the affected service before opening a pull request.
 
 ## Contact
-If you have any questions, please feel free to contact us through the email addresses in [README.md](README.md).
+For technical or project support, refer to the Contact section in [README.md](README.md), which points to the repository's [CODEOWNERS](CODEOWNERS) file.
