@@ -381,12 +381,7 @@ If this repository is useful for your work, please cite the paper below:
 
 # Contact
 
-For technical support, please contact:
-1. [Carlos Kuhn](mailto:carlos.kuhn@canberra.edu.au)
-2. [Muntasir Adnan](mailto:adnan.adnan@canberra.edu.au)
-
-For project support, please contact:
-1. [Carlos C. N. Kuhn](mailto:carlos.noschangkuhn@canberra.edu.au)
+For technical or project support, refer to the [CODEOWNERS](CODEOWNERS) file to find the maintainer responsible for the part of the repository you are working on.
 
 ---
 

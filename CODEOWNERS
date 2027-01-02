@@ -1,0 +1,46 @@
+# This is a comment.
+# Each line is a file pattern followed by one or more owners.
+
+# These owners will be the default owners for everything in
+# the repo. Unless a later match takes precedence,
+# @carlosclaiton, @FaceWithDark, @marslanshaukat, @Adnan525 and @manilesrun
+# will be requested for review when someone opens a pull request.
+* @carlosclaiton @FaceWithDark @marslanshaukat @Adnan525 @manilesrun
+
+# Order is important; the last matching pattern takes the most
+# precedence. When someone opens a pull request that only
+# modifies files matching a pattern below, only the owners listed
+# for that pattern will be requested for a review.
+
+# @FaceWithDark and @carlosclaiton own any files in the `/.github`
+# directory at the root of the repository and any of its
+# subdirectories.
+/.github/ @FaceWithDark @carlosclaiton
+
+# @FaceWithDark and @carlosclaiton own any files in the `/docs`
+# directory at the root of the repository and any of its
+# subdirectories.
+/docs/ @FaceWithDark @carlosclaiton
+
+# @Adnan525 and @FaceWithDark own any files in the `/src`
+# directory at the root of the repository and any of its
+# subdirectories.
+/src/ @Adnan525 @FaceWithDark
+
+# @FaceWithDark owns any files in the `/bins`
+# directory at the root of the repository and any of its
+# subdirectories.
+/bins/ @FaceWithDark
+
+# @marslanshaukat and @Adnan525 own any files in the `/data`
+# directory at the root of the repository and any of its
+# subdirectories.
+/data/ @marslanshaukat @Adnan525
+
+# @FaceWithDark owns any files in the `/docker`
+# directory at the root of the repository and any of its
+# subdirectories.
+/docker/ @FaceWithDark
+
+# @FaceWithDark owns the root `compose.yaml` file.
+/compose.yaml @FaceWithDark
